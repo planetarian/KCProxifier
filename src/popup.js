@@ -1,6 +1,8 @@
 
 const self = this;
 const byId = (id) => document.getElementById(id);
+/** Firefox runs only the HTTPS MITM mode; the path and header modes do not work there */
+const isFirefox = !!chrome.runtime.getBrowserInfo;
 
 
 self.loadSettings = function() {
@@ -11,8 +13,11 @@ self.loadSettings = function() {
         data.proxyEnable = window.localStorage.getItem('proxyEnable');
         data.proxyMode = window.localStorage.getItem('proxyMode');
         if (!data.proxyHost) data.proxyHost = '127.0.0.1';
-        if (!data.proxyPort) data.proxyPort = '8081';
+        if (!data.proxyPort) data.proxyPort = isFirefox ? '8082' : '8081';
         if (!data.proxyMode) data.proxyMode = 'path'
+        if (isFirefox) {
+            data.proxyMode = 'https-mitm';
+        }
         return data;
     }
     catch (error) {
@@ -51,6 +56,10 @@ self.initialize = function(viewModel) {
     byId('proxyport').value = settings.proxyPort;
     byId('proxyenable').checked = settings.proxyEnable == "true";
     document.forms.proxyform.proxymode.value = settings.proxyMode;
+    if (isFirefox) {
+        byId('proxymodepath').disabled = true;
+        byId('proxymodeheader').disabled = true;
+    }
 
     byId('save').addEventListener('click', async () => {
         const host = byId('proxyhost').value;
