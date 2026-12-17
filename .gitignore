@@ -136,3 +136,9 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+CLAUDE.md
+docs/
+
+# web-ext package output
+build/

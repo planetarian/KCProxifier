@@ -1,0 +1,15 @@
+{
+  "name": "kcproxifier",
+  "version": "2.4.0",
+  "private": true,
+  "description": "Helper extension for easy connection with KCCacheProxy",
+  "scripts": {
+    "build": "web-ext build -s src -a build -n kcproxifier-chrome.zip --overwrite-dest",
+    "build:firefox": "web-ext build -s src -a build -n kcproxifier-firefox.xpi --overwrite-dest",
+    "lint:firefox": "web-ext lint -s src",
+    "start:firefox": "web-ext run -s src -f \"C:/Program Files/Firefox Developer Edition/firefox.exe\" -p d:/tmp.firefox --keep-profile-changes"
+  },
+  "devDependencies": {
+    "web-ext": "^10.10.0"
+  }
+}

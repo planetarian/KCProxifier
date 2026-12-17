@@ -1,0 +1,57 @@
+# BUILD AND PUBLISH A GITHUB RELEASE WHEN MASTER HAS A NEW VERSION
+name: Release
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    # PREPARE SOURCE CODES AND DEPENDENCIES
+    - uses: actions/checkout@v7
+    - name: Use node.js 24.x
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24.x
+    # RELEASE ONLY A NEW VERSION: PACKAGE.JSON AND MANIFEST.JSON MUST MATCH
+    - name: Check version
+      run: |
+        VER=$(node -p "require('./package.json').version")
+        MANIFEST_VER=$(node -p "require('./src/manifest.json').version")
+        if [ "$VER" != "$MANIFEST_VER" ]; then
+          echo "::error::package.json version $VER is not manifest.json version $MANIFEST_VER"
+          exit 1
+        fi
+        echo "VER=$VER" >> "$GITHUB_ENV"
+        if git ls-remote --exit-code --tags origin "refs/tags/v$VER" > /dev/null; then
+          echo "v$VER is already released"
+        else
+          echo "RELEASE=true" >> "$GITHUB_ENV"
+        fi
+    - name: Install dependencies
+      if: env.RELEASE == 'true'
+      timeout-minutes: 10
+      run: npm ci
+    # BUILD ALL RELEASE PACKAGES
+    - name: Build packages
+      if: env.RELEASE == 'true'
+      timeout-minutes: 10
+      run: |
+        npm run build
+        npm run build:firefox
+        mkdir dist
+        mv build/kcproxifier-chrome.zip "dist/kcproxifier-$VER.zip"
+        mv build/kcproxifier-firefox.xpi "dist/kcproxifier-firefox-$VER.xpi"
+    # PUBLISH TO GITHUB RELEASES (CREATES THE TAG)
+    - name: Create release
+      if: env.RELEASE == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release create "v$VER" dist/* --target "$GITHUB_SHA" --title "v$VER" --notes ""
